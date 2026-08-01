@@ -175,15 +175,19 @@ const PageBackdrop = {
     return r;
   };
 
+  /* ⚠️ DIVERGENCE FROM THE PATCH, on purpose. The patch calls
+   * PageBackdrop.clear() inline inside VisibilityObserver.updateVisibility.
+   * A harness cannot reach that call site: VisibilityObserver.init() passed
+   * `this.updateVisibility.bind(this)` to its MutationObserver, hashchange and
+   * click listeners, so they all hold a reference to the ORIGINAL function and
+   * reassigning the property would never fire. Watching the same wasVisible
+   * transition from outside tests the same condition. */
   var vis = sp.VisibilityObserver;
-  var origVis = vis.updateVisibility;
   var wasVisible = vis.wasVisible;
-  vis.updateVisibility = function () {
-    var r = origVis.apply(this, arguments);
+  setInterval(function () {
     if (wasVisible && !vis.wasVisible) PageBackdrop.clear();
     wasVisible = vis.wasVisible;
-    return r;
-  };
+  }, 250);
 
   window.__pbTest = {
     PageBackdrop: PageBackdrop,
